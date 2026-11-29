@@ -1,0 +1,1805 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#00205b">
+  <meta name="description" content="Calcula el ancho y el desplazamiento para calibrar el guiado automático de un tractor.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <title>Calibración de guiado</title>
+  <style>
+    @font-face {
+      font-family: Lato;
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url("./fonts/lato-regular.woff2") format("woff2");
+    }
+
+    @font-face {
+      font-family: Lato;
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url("./fonts/lato-bold.woff2") format("woff2");
+    }
+
+    :root {
+      color-scheme: light;
+      font-family: Lato, Arial, sans-serif;
+      background: #f2f6fa;
+      color: #172338;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --brand-blue: #003e85;
+      --brand-navy: #00205b;
+      --muted: #5e6c7d;
+      --line: #d9e3ed;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, var(--brand-navy), var(--brand-blue)); }
+
+    header {
+      padding: 18px 20px 20px;
+      color: #fff;
+      background: transparent;
+      text-align: center;
+    }
+
+    .header-inner, main { width: min(100% - 32px, 560px); margin: 0 auto; }
+    .header-inner { display: grid; justify-items: center; }
+    .header-logo-frame { width: min(100%, 340px); margin: 0 auto 10px; }
+    .header-logo-frame img { display: block; width: 100%; height: auto; filter: brightness(0) invert(1); }
+    body.internal-page header { padding: 8px 20px 10px; }
+    body.internal-page .header-logo-frame { width: min(100%, 200px); margin-bottom: 3px; }
+    body.internal-page .eyebrow { margin-bottom: 0; font-size: 11px; }
+    .eyebrow { margin: 0 0 8px; color: #c9d9ec; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+    main { padding: 20px 0 40px; }
+    .home-card, form, .result-card {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 4px 16px rgb(0 32 91 / 6%);
+    }
+    #home-screen[hidden], #contact-screen[hidden], #implements-screen[hidden], #implement-history-screen[hidden], #implement-editor-form[hidden], #calibration-form[hidden] { display: none; }
+    .home-card h2, #implement-editor-form h2 { margin: 0 0 8px; font-size: 19px; }
+    #implement-editor-form > p { margin: 0 0 18px; }
+    .home-card > p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .home-options { display: grid; gap: 10px; }
+    .home-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 74px; margin: 0; padding: 14px; border: 1px solid var(--line); background: #fff; color: var(--brand-navy); text-align: left; }
+    .home-option:not(:disabled):hover { border-color: #9db8d3; background: #f2f6fa; }
+    .home-option:disabled, .home-option:disabled:hover { border-color: var(--line); background: #f8fafd; color: var(--muted); cursor: not-allowed; }
+    .home-option-copy { display: grid; gap: 4px; }
+    .home-option-title { font-size: 16px; font-weight: 700; }
+    .home-option-description { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.4; }
+    .home-option-status { flex: 0 0 auto; color: var(--brand-blue); font-size: 11px; font-weight: 700; }
+    .contact-branches { display: grid; gap: 12px; }
+    .contact-branch { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafd; }
+    .contact-branch h3 { margin: 3px 0 10px; color: var(--brand-navy); font-size: 17px; }
+    .contact-branch p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .contact-branch address { margin: 0; color: #34445a; font-size: 14px; font-style: normal; line-height: 1.5; }
+    .contact-branch a { color: var(--brand-blue); font-weight: 700; text-decoration: none; }
+    .contact-branch a:hover { text-decoration: underline; }
+    .branch-type { color: var(--brand-blue); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .contact-branch-details { display: grid; gap: 5px; margin-top: 10px; font-size: 13px; }
+    .contact-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .contact-actions a { display: block; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; text-align: center; }
+    .implement-list { display: grid; gap: 12px; }
+    .implement-card { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafd; }
+    .implement-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .implement-card h3 { margin: 0 0 6px; color: var(--brand-navy); font-size: 16px; }
+    .implement-edit-button { display: grid; flex: 0 0 40px; place-items: center; width: 40px; min-height: 40px; margin: 0; padding: 0; border: 1px solid var(--line); background: #f2f6fa; color: var(--brand-blue); font-size: 18px; }
+    .implement-edit-button:hover { background: #e6eef7; }
+    .implement-card > p { margin: 4px 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .implement-measures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .implement-measure span { display: block; color: var(--muted); font-size: 11px; }
+    .implement-measure strong { display: block; margin-top: 3px; color: var(--brand-navy); font-size: 14px; }
+    .button-row.implement-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; }
+    .implement-actions button { min-height: 44px; padding: 8px 5px; font-size: 13px; }
+    .implement-editor-actions { grid-template-columns: 1fr 1fr; }
+    .implement-offset-control { grid-template-columns: minmax(0, 1fr) 72px 48px; }
+    .implement-offset-control button { min-height: 48px; margin: 0; padding: 6px; }
+    .delete-dialog { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgb(0 16 48 / 65%); }
+    .delete-dialog[hidden] { display: none; }
+    .delete-dialog-card { width: min(100%, 400px); padding: 20px; border-radius: 14px; background: #fff; box-shadow: 0 8px 32px rgb(0 0 0 / 25%); }
+    .delete-dialog-card h3 { margin: 0 0 10px; color: var(--brand-navy); }
+    .delete-dialog-card p { margin: 0; color: #39485c; font-size: 14px; line-height: 1.5; }
+    .delete-dialog-actions { grid-template-columns: 1fr 1fr; }
+    #delete-implement-confirm { background: #8b2d22; }
+    .section-heading { margin: 0 0 16px; font-size: 17px; }
+    .field { margin: 0 0 16px; }
+    .field:last-child { margin-bottom: 0; }
+    label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
+    .hint { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    input, select {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 12px;
+      border: 1px solid #cbd7e5;
+      border-radius: 10px;
+      background: #fff;
+      color: #172338;
+      font: inherit;
+      font-size: 16px;
+    }
+    input:focus, select:focus { outline: 3px solid #c1d9f2; border-color: var(--brand-blue); }
+    .two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .divider { height: 1px; margin: 20px 0; background: var(--line); }
+    .width-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
+    .width-control input { min-width: 0; }
+    .width-control .text-button { min-height: 48px; }
+    .text-button { width: auto; min-height: 36px; margin: 0; padding: 6px 10px; border: 1px solid var(--line); background: #f2f6fa; color: var(--brand-blue); font-size: 12px; }
+    .text-button:hover { background: #e6eef7; }
+    .offset-control { display: grid; grid-template-columns: minmax(0, 1fr) 72px 48px; gap: 8px; align-items: stretch; }
+    .sign-button { min-height: 48px; margin: 0; border: 1px solid var(--line); background: #f2f6fa; color: var(--brand-blue); font-size: 22px; }
+    .sign-button:hover, .sign-button[aria-pressed="true"] { background: #e2edf8; }
+    .current-config { margin: 0 0 18px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafd; }
+    .current-config-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .current-config-heading h3 { margin: 0; font-size: 15px; }
+    .current-config-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .current-config-values span { display: block; color: var(--muted); font-size: 12px; }
+    .current-config-values output { display: block; margin-top: 4px; color: var(--brand-navy); font-size: 16px; font-weight: 700; }
+    .current-config-editor { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .initial-values-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .initial-values-actions button { margin: 0; min-height: 44px; }
+    .step-indicator { margin: 0 0 16px; color: var(--brand-blue); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .position-picker { margin: 0 0 18px; padding: 0; border: 0; }
+    .position-picker legend { margin-bottom: 10px; font-size: 15px; font-weight: 700; }
+    .selected-diagram { position: relative; margin: 0 0 16px; padding: 50px 10px 10px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafd; }
+    .selected-diagram figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.4; text-align: left; }
+    .selected-caption-instruction { flex: 1 1 150px; }
+    .selected-diagram .hint { flex: 1 1 150px; margin: 0; text-align: right; }
+    .diagram-orientation-button { position: absolute; top: 8px; right: 8px; width: auto; min-height: 36px; margin: 0; }
+    .position-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .position-option { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: 0; padding: 8px 5px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 13px; cursor: pointer; }
+    .position-option:focus-within { outline: 3px solid #c1d9f2; }
+    .position-option input { width: auto; min-height: auto; margin: 0; padding: 0; accent-color: var(--brand-blue); }
+    .selected-diagram svg { display: block; width: 100%; height: auto; }
+    .diagram-path { fill: none; stroke: var(--brand-blue); stroke-width: 4; stroke-linecap: round; }
+    .diagram-row { fill: #edf3f9; stroke: #cbd9e6; stroke-width: 1; }
+    .diagram-centerline { stroke: #8998a9; stroke-width: 2; stroke-dasharray: 4 5; }
+    .diagram-measure { stroke: #4a83b9; stroke-width: 2; stroke-dasharray: 4 4; }
+    .diagram-marker { fill: var(--brand-blue); stroke: #fff; stroke-width: 2; }
+    .diagram-marker-text { fill: #fff; font: bold 14px Lato, Arial, sans-serif; text-anchor: middle; dominant-baseline: central; }
+    .diagram-label { fill: #34445a; font: 12px Lato, Arial, sans-serif; text-anchor: middle; }
+    .step-card[hidden] { display: none; }
+    .button-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+    .button-row button { margin: 0; }
+    .calibration-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+    .result-navigation-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .result-navigation-actions button { min-height: 48px; padding: 8px 6px; font-size: 13px; line-height: 1.25; }
+    .secondary-button { border: 1px solid var(--line); background: #f2f6fa; color: #34445a; }
+    .secondary-button:hover { background: #e6eef7; }
+
+    button {
+      width: 100%;
+      min-height: 50px;
+      margin-top: 20px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--brand-blue);
+      color: #fff;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--brand-navy); }
+    button:focus-visible { outline: 3px solid #8ab3dd; outline-offset: 3px; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+
+    .result-card { display: none; margin-top: 16px; border-color: #a9c5e2; background: #fff; }
+    .result-card.visible:not([hidden]) { display: block; }
+    .result-card h2 { margin: 0 0 8px; font-size: 18px; }
+    .result-card p { margin: 8px 0; color: #39485c; font-size: 14px; line-height: 1.55; }
+    .result-card strong { color: #172338; }
+    .result-card .calibration-complete-message { margin: 0 0 12px; padding: 12px; border-radius: 9px; background: #e5f3e8; color: #1c6034; font-weight: 800; }
+    .result-details { margin-top: 12px; }
+    .result-details[hidden] { display: none; }
+    .average { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #dce7f1; border-bottom: 1px solid #dce7f1; }
+    .average output { font-weight: 800; white-space: nowrap; }
+    .history-card { margin-top: 16px; }
+    .history-entry { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafd; }
+    .history-entry h3 { margin: 0; color: var(--brand-navy); font-size: 15px; }
+    .history-date { margin: 4px 0 12px !important; color: var(--muted) !important; font-size: 12px !important; }
+    .history-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .history-value span { display: block; color: var(--muted); font-size: 12px; }
+    .history-value strong { display: block; margin-top: 3px; color: var(--brand-navy); font-size: 15px; }
+    .history-passes { margin: 12px 0 0 !important; padding-top: 10px; border-top: 1px solid var(--line); }
+    .history-warning { padding: 10px 12px; border-radius: 9px; background: #fce8e5; color: #8b2d22 !important; }
+    .status-result { margin-top: 14px !important; padding: 12px; border-radius: 9px; font-weight: 800; }
+    .status-result.ok { background: #e5f3e8; color: #1c6034 !important; }
+    .status-result.adjust { background: #fce8e5; color: #8b2d22 !important; }
+    @media (max-width: 380px) {
+      .home-card, form, .result-card { padding: 16px; }
+      .two-column { grid-template-columns: 1fr; gap: 0; }
+      .implement-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="header-logo-frame">
+        <img src="./images/new-holland-logo-2023.png" alt="New Holland">
+      </div>
+      <p class="eyebrow">BARTOLOME CERUTTI</p>
+    </div>
+  </header>
+
+  <main>
+    <section id="home-screen" class="home-card" aria-labelledby="home-title">
+      <h2 id="home-title">Inicio</h2>
+      <p>Selecciona una opción para continuar.</p>
+      <div class="home-options">
+        <button id="calibrate-pilot-option" class="home-option" type="button">
+          <span class="home-option-copy">
+            <span class="home-option-title">Calibrar piloto</span>
+            <span class="home-option-description">Calcular los ajustes del guiado automático.</span>
+          </span>
+          <span class="home-option-status" aria-hidden="true">›</span>
+        </button>
+        <button id="implementos-option" class="home-option" type="button">
+          <span class="home-option-copy">
+            <span class="home-option-title">Implementos</span>
+            <span class="home-option-description">Medidas e historial de cada implemento.</span>
+          </span>
+          <span class="home-option-status" aria-hidden="true">›</span>
+        </button>
+        <button id="contact-option" class="home-option" type="button">
+          <span class="home-option-copy">
+            <span class="home-option-title">Contacto</span>
+            <span class="home-option-description">Sucursales, teléfonos y horarios.</span>
+          </span>
+          <span class="home-option-status" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="contact-screen" class="home-card" aria-labelledby="contact-title" hidden>
+      <h2 id="contact-title">Contacto</h2>
+      <p>Comunícate o visita cualquiera de nuestras sucursales.</p>
+      <div class="contact-branches">
+        <article class="contact-branch">
+          <span class="branch-type">Casa Central</span>
+          <h3>Oncativo</h3>
+          <address>San Martín 1510<br>Oncativo, Córdoba</address>
+          <div class="contact-branch-details">
+            <a href="tel:+543572673988">3572 673988</a>
+            <a href="mailto:info@bcerutti.com.ar">info@bcerutti.com.ar</a>
+          </div>
+          <p>Lunes a viernes de 8 a 12 h y de 15 a 19 h. Sábados de 8 a 12 h.</p>
+          <div class="contact-actions">
+            <a href="https://maps.app.goo.gl/attztQ6eM26rx9wF6" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+            <a href="tel:+543572673988">Llamar</a>
+          </div>
+        </article>
+        <article class="contact-branch">
+          <span class="branch-type">Sucursal</span>
+          <h3>Villa María</h3>
+          <address>Larrabure 1100<br>Villa María, Córdoba</address>
+          <div class="contact-branch-details">
+            <a href="tel:+543534764972">3534 764972</a>
+            <a href="mailto:info@bcerutti.com.ar">info@bcerutti.com.ar</a>
+          </div>
+          <p>Lunes a viernes de 8 a 12 h y de 15 a 19 h. Sábados de 8 a 12 h.</p>
+          <div class="contact-actions">
+            <a href="https://maps.app.goo.gl/yMXsU9yzNztfcweVA" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+            <a href="tel:+543534764972">Llamar</a>
+          </div>
+        </article>
+        <article class="contact-branch">
+          <span class="branch-type">Sucursal</span>
+          <h3>Río Tercero</h3>
+          <address>Av. General Savio 2925<br>Río Tercero, Córdoba</address>
+          <div class="contact-branch-details">
+            <a href="tel:+543571529300">3571 529300</a>
+            <a href="mailto:info@bcerutti.com.ar">info@bcerutti.com.ar</a>
+          </div>
+          <p>Lunes a viernes de 8 a 12 h y de 15 a 19 h. Sábados de 8 a 12 h.</p>
+          <div class="contact-actions">
+            <a href="https://maps.app.goo.gl/d8sEYqpYhmiVrFxv7" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+            <a href="tel:+543571529300">Llamar</a>
+          </div>
+        </article>
+      </div>
+      <button id="contact-home-button" class="secondary-button" type="button">Volver a Inicio</button>
+    </section>
+
+    <form id="calibration-form" hidden>
+      <section id="initial-step" class="step-card" aria-labelledby="equipment-title">
+        <p class="step-indicator">Paso 1 de 2 · Primera carga</p>
+        <h2 id="equipment-title" class="section-heading">Datos del equipo</h2>
+        <div class="field">
+          <label for="model">Nombre del implemento</label>
+          <input id="model" name="model" type="text" placeholder="Ej.: sembradora principal" required>
+        </div>
+        <div class="field">
+          <label for="system">Marca / sistema</label>
+          <select id="system" name="system">
+            <option>New Holland</option>
+            <option>Raven</option>
+            <option>Otro</option>
+          </select>
+        </div>
+        <div id="custom-system-field" class="field" hidden>
+          <label for="custom-system">¿Qué marca o sistema?</label>
+          <input id="custom-system" name="custom-system" type="text" placeholder="Escribe la opción">
+        </div>
+        <div class="two-column">
+          <div class="field">
+            <label for="rows">Cantidad de surcos</label>
+            <input id="rows" name="rows" type="number" inputmode="numeric" min="1" step="1" placeholder="Ej.: 16" required>
+          </div>
+          <div class="field">
+            <label for="row-spacing">Dist. entre surcos (cm)</label>
+            <input id="row-spacing" name="row-spacing" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="Ej.: 52,5" required>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <h2 class="section-heading">Configuración inicial</h2>
+        <div class="field">
+          <label for="width">Ancho de trabajo sugerido (m)</label>
+          <div class="width-control">
+            <input id="width" name="width" type="number" inputmode="decimal" min="0.01" step="0.005" placeholder="Completa cantidad y espaciamiento" required>
+            <button id="reset-width" class="text-button" type="button">Usar sugerido</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="offset">Desplazamiento inicial</label>
+          <div class="offset-control">
+            <input id="offset" name="offset" type="number" inputmode="decimal" step="0.5" placeholder="Ej.: 0" required>
+            <select id="offset-unit" name="offset-unit" aria-label="Unidad del desplazamiento inicial">
+              <option value="cm" selected>cm</option>
+              <option value="m">m</option>
+            </select>
+            <button id="toggle-offset-sign" class="sign-button" type="button" aria-label="Aplicar signo negativo al desplazamiento" aria-pressed="false">−</button>
+          </div>
+          <span class="hint">Pulsa − para cambiar el signo antes de ingresar el valor.</span>
+        </div>
+        <div class="button-row">
+          <button id="back-home-button" class="secondary-button" type="button">Volver</button>
+          <button id="continue-button" type="button">Continuar a las mediciones</button>
+        </div>
+      </section>
+
+      <section id="measurements-step" class="step-card" aria-labelledby="measurements-title" hidden>
+        <p id="measurement-step-indicator" class="step-indicator">Paso 2 de 2 · Medición de pasadas</p>
+        <section class="current-config" aria-labelledby="current-config-title">
+          <div class="current-config-heading">
+            <h3 id="current-config-title">Valores actuales</h3>
+            <button id="edit-initial-values" class="text-button" type="button" aria-expanded="false" aria-controls="initial-values-editor">Editar</button>
+          </div>
+          <div id="current-values-summary" class="current-config-values">
+            <div>
+              <span>Ancho de implemento</span>
+              <output id="current-width-output"></output>
+            </div>
+            <div>
+              <span>Desplazamiento inicial</span>
+              <output id="current-offset-output"></output>
+            </div>
+          </div>
+          <div id="initial-values-editor" class="current-config-editor" hidden>
+            <div class="field">
+              <label for="edit-width">Ancho de implemento (m)</label>
+              <input id="edit-width" type="number" inputmode="decimal" min="0.01" step="0.005" required disabled>
+            </div>
+            <div class="field">
+              <label for="edit-offset">Desplazamiento inicial</label>
+              <div class="offset-control">
+                <input id="edit-offset" type="number" inputmode="decimal" step="0.5" placeholder="Ej.: 0" required disabled>
+                <select id="edit-offset-unit" aria-label="Unidad del desplazamiento inicial" disabled>
+                  <option value="cm">cm</option>
+                  <option value="m">m</option>
+                </select>
+                <button id="edit-offset-sign" class="sign-button" type="button" aria-label="Aplicar signo negativo al desplazamiento" aria-pressed="false" disabled>−</button>
+              </div>
+            </div>
+            <div class="initial-values-actions">
+              <button id="save-initial-values" type="button">Guardar cambios</button>
+              <button id="cancel-initial-values" class="secondary-button" type="button">Cancelar</button>
+            </div>
+          </div>
+        </section>
+        <h2 id="measurements-title" class="section-heading">Distancia entre surcos</h2>
+        <p id="initial-summary" class="hint">Realizar 3 pasadas de al menos 50 metros, medir las uniones entre pasadas e indicar en qué posición queda el tractor al terminar el recorrido.</p>
+        <fieldset class="position-picker">
+          <legend>¿En cuál posición está tu tractor?</legend>
+          <div class="position-options">
+            <label class="position-option">
+              <input type="radio" name="tractor-position" value="left" required disabled>
+              <span>Izquierda</span>
+            </label>
+            <label class="position-option">
+              <input type="radio" name="tractor-position" value="center" required disabled>
+              <span>Centro</span>
+            </label>
+            <label class="position-option">
+              <input type="radio" name="tractor-position" value="right" required disabled>
+              <span>Derecha</span>
+            </label>
+          </div>
+        </fieldset>
+        <figure id="selected-diagram" class="selected-diagram">
+          <button id="toggle-tractor-orientation" class="text-button diagram-orientation-button" type="button" aria-label="Invertir orientación del tractor 180 grados" disabled>Invertir 180°</button>
+          <svg viewBox="0 0 360 250" role="img" aria-labelledby="selected-diagram-title selected-diagram-description">
+            <title id="selected-diagram-title">Tractor seleccionado y zonas de medición</title>
+            <desc id="selected-diagram-description">Un tractor se mueve entre tres posiciones. Puedes invertir su orientación con el botón; las zonas 1 y 2 muestran dónde medir.</desc>
+            <rect class="diagram-row" x="48" y="52" width="48" height="148" rx="4"></rect>
+            <rect class="diagram-row" x="156" y="52" width="48" height="148" rx="4"></rect>
+            <rect class="diagram-row" x="264" y="52" width="48" height="148" rx="4"></rect>
+            <path class="diagram-path" d="M72 196 V72 C72 18 180 18 180 72 V184 C180 238 288 238 288 184 V72"></path>
+            <line class="diagram-centerline" x1="72" y1="74" x2="72" y2="196"></line>
+            <line class="diagram-centerline" x1="180" y1="74" x2="180" y2="184"></line>
+            <line class="diagram-centerline" x1="288" y1="74" x2="288" y2="184"></line>
+            <line class="diagram-measure" x1="72" y1="178" x2="180" y2="178"></line>
+            <line class="diagram-measure" x1="180" y1="178" x2="288" y2="178"></line>
+            <g id="selected-tractor" transform="translate(180 0)">
+              <g id="tractor-orientation">
+                <image href="tractor.png" x="-32" y="44" width="64" height="112" preserveAspectRatio="xMidYMid meet">
+                  <title>Tractor visto desde arriba</title>
+                </image>
+              </g>
+            </g>
+            <circle class="diagram-marker" cx="126" cy="178" r="13"></circle>
+            <text class="diagram-marker-text" x="126" y="178">1</text>
+            <circle class="diagram-marker" cx="234" cy="178" r="13"></circle>
+            <text class="diagram-marker-text" x="234" y="178">2</text>
+            <text class="diagram-label" x="126" y="210">Pasada 1</text>
+            <text class="diagram-label" x="234" y="210">Pasada 2</text>
+          </svg>
+          <figcaption id="selected-caption">
+            <span class="selected-caption-instruction">Las zonas 1 y 2 indican dónde medir</span>
+            <span id="tractor-orientation-label" class="hint">Elige una posición para configurar la orientación.</span>
+          </figcaption>
+        </figure>
+        <div class="two-column">
+          <div class="field">
+            <label for="pass1">Pasada 1 (cm)</label>
+            <input id="pass1" name="pass1" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="Medida en la unión" required disabled>
+          </div>
+          <div class="field">
+            <label for="pass2">Pasada 2 (cm)</label>
+            <input id="pass2" name="pass2" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="Medida en la unión" required disabled>
+          </div>
+        </div>
+        <div class="button-row">
+          <button id="back-button" class="secondary-button" type="button">Volver</button>
+          <button id="calculate-button" type="button">Calcular</button>
+        </div>
+      </section>
+    </form>
+
+    <section id="result" class="result-card" aria-live="polite" aria-labelledby="result-title" hidden>
+      <h2 id="result-title">Resultados de calibración</h2>
+      <p id="calibration-complete-message" class="calibration-complete-message" hidden>¡Felicitaciones, tu piloto ya está calibrado!</p>
+      <div class="average">
+        <span>Nuevo ancho de trabajo</span>
+        <output id="new-width-output"></output>
+      </div>
+      <div class="average">
+        <span>Desplazamiento corregido</span>
+        <output id="new-offset-output"></output>
+      </div>
+      <div class="button-row result-navigation-actions">
+        <button id="toggle-result-details" class="secondary-button" type="button" aria-expanded="false" aria-controls="calculation-details">Mostrar + información</button>
+        <button id="open-history-button" class="secondary-button" type="button">Historial</button>
+      </div>
+      <div id="calculation-details" class="result-details" hidden>
+        <p id="equipment-summary"></p>
+        <div class="average">
+          <span>Referencia (2 × espaciamiento)</span>
+          <output id="reference-output"></output>
+        </div>
+        <div class="average">
+          <span>Suma (Pasada 1 + Pasada 2)</span>
+          <output id="pass-sum-output"></output>
+        </div>
+        <div class="average">
+          <span>Diferencia absoluta</span>
+          <output id="error-output"></output>
+        </div>
+        <div class="average">
+          <span>Corrección de ancho</span>
+          <output id="correction-output"></output>
+        </div>
+        <div class="average">
+          <span>Pasada menor y lado</span>
+          <output id="smaller-pass-side-output"></output>
+        </div>
+        <div class="average">
+          <span>Corrección de desplazamiento aplicada</span>
+          <output id="offset-correction-output"></output>
+        </div>
+        <p id="status-result" class="status-result"></p>
+        <p id="offset-direction-summary"></p>
+      </div>
+      <p id="history-save-warning" class="history-warning" role="status" hidden></p>
+      <div id="calibration-actions" class="button-row calibration-actions" hidden>
+        <button id="finish-calibration" class="secondary-button" type="button">Finalizado</button>
+        <button id="repeat-measurement" type="button">Volver a medir</button>
+      </div>
+    </section>
+
+    <section id="history-step" class="result-card history-card" aria-labelledby="history-title" hidden>
+      <h2 id="history-title">Historial de calibración</h2>
+      <p>Mediciones guardadas en este dispositivo.</p>
+      <p id="history-warning" class="history-warning" role="status" hidden></p>
+      <p id="history-empty">Todavía no hay mediciones guardadas.</p>
+      <div id="history-entries"></div>
+      <div class="button-row">
+        <button id="history-home-button" class="secondary-button" type="button">Volver al inicio</button>
+        <button id="history-return-button" type="button">Volver a los resultados</button>
+      </div>
+    </section>
+
+    <section id="implements-screen" class="home-card" aria-labelledby="implements-title" hidden>
+      <h2 id="implements-title">Implementos</h2>
+      <p>Medidas actuales e historial de calibración guardados en este dispositivo.</p>
+      <p id="implements-warning" class="history-warning" role="status" hidden></p>
+      <p id="implements-empty">Todavía no hay implementos guardados. Al calcular una calibración, se guardará aquí.</p>
+      <div id="implements-list" class="implement-list"></div>
+      <button id="implements-home-button" class="secondary-button" type="button">Volver a Inicio</button>
+      <div id="delete-implement-dialog" class="delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-implement-title" hidden>
+        <div class="delete-dialog-card">
+          <h3 id="delete-implement-title">Eliminar implemento</h3>
+          <p>Se eliminará <strong id="delete-implement-name"></strong> y todo su historial. Esta acción no se puede deshacer.</p>
+          <p id="delete-implement-warning" class="history-warning" role="status" hidden></p>
+          <div class="button-row delete-dialog-actions">
+            <button id="delete-implement-confirm" type="button">Eliminar</button>
+            <button id="delete-implement-cancel" class="secondary-button" type="button">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="implement-history-screen" class="home-card" aria-labelledby="implement-history-title" hidden>
+      <h2 id="implement-history-title">Historial del implemento</h2>
+      <p id="implement-history-current"></p>
+      <p id="implement-history-empty">Todavía no hay movimientos guardados.</p>
+      <div id="implement-history-entries"></div>
+      <div class="button-row">
+        <button id="implement-history-back" class="secondary-button" type="button">Volver a Implementos</button>
+        <button id="implement-history-home" type="button">Volver a Inicio</button>
+      </div>
+    </section>
+
+    <form id="implement-editor-form" hidden>
+      <h2 id="implement-editor-title">Editar implemento</h2>
+      <p id="implement-editor-warning" class="history-warning" role="status" hidden></p>
+      <p id="implement-editor-message" class="history-warning" role="status" hidden></p>
+      <div class="field">
+        <label for="implement-edit-name">Nombre del implemento</label>
+        <input id="implement-edit-name" type="text" required>
+      </div>
+      <div class="two-column">
+        <div class="field">
+          <label for="implement-edit-rows">Cantidad de surcos</label>
+          <input id="implement-edit-rows" type="number" min="1" step="1" required>
+        </div>
+        <div class="field">
+          <label for="implement-edit-spacing">Dist. entre surcos (cm)</label>
+          <input id="implement-edit-spacing" type="number" min="0.1" step="any" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="implement-edit-width">Ancho de trabajo (m)</label>
+        <input id="implement-edit-width" type="number" min="0.01" step="0.005" required>
+        <span class="hint">Máximo 3 decimales.</span>
+      </div>
+      <div class="field">
+        <label for="implement-edit-offset">Desplazamiento</label>
+        <div class="offset-control implement-offset-control">
+          <input id="implement-edit-offset" type="number" step="0.5" required>
+          <select id="implement-edit-offset-unit" aria-label="Unidad del desplazamiento">
+            <option value="cm">cm</option>
+            <option value="m">m</option>
+          </select>
+          <button id="implement-edit-offset-sign" class="secondary-button" type="button" aria-label="Cambiar el signo del desplazamiento">±</button>
+        </div>
+      </div>
+      <div class="button-row implement-editor-actions">
+        <button id="save-implement-edits" type="button">Guardar cambios</button>
+        <button id="cancel-implement-edits" class="secondary-button" type="button">Cancelar</button>
+      </div>
+    </form>
+
+  </main>
+
+  <script>
+    const form = document.getElementById("calibration-form");
+    const homeScreen = document.getElementById("home-screen");
+    const contactScreen = document.getElementById("contact-screen");
+    const implementsScreen = document.getElementById("implements-screen");
+    const implementsList = document.getElementById("implements-list");
+    const implementsEmpty = document.getElementById("implements-empty");
+    const implementsWarning = document.getElementById("implements-warning");
+    const implementHistoryScreen = document.getElementById("implement-history-screen");
+    const implementHistoryTitle = document.getElementById("implement-history-title");
+    const implementHistoryCurrent = document.getElementById("implement-history-current");
+    const implementHistoryEntries = document.getElementById("implement-history-entries");
+    const implementHistoryEmpty = document.getElementById("implement-history-empty");
+    const implementEditorForm = document.getElementById("implement-editor-form");
+    const implementEditorWarning = document.getElementById("implement-editor-warning");
+    const implementEditorMessage = document.getElementById("implement-editor-message");
+    const implementEditNameInput = document.getElementById("implement-edit-name");
+    const implementEditRowsInput = document.getElementById("implement-edit-rows");
+    const implementEditSpacingInput = document.getElementById("implement-edit-spacing");
+    const implementEditWidthInput = document.getElementById("implement-edit-width");
+    const implementEditOffsetInput = document.getElementById("implement-edit-offset");
+    const implementEditOffsetUnitInput = document.getElementById("implement-edit-offset-unit");
+    const implementEditOffsetSignButton = document.getElementById("implement-edit-offset-sign");
+    const deleteImplementDialog = document.getElementById("delete-implement-dialog");
+    const deleteImplementName = document.getElementById("delete-implement-name");
+    const deleteImplementWarning = document.getElementById("delete-implement-warning");
+    const initialStep = document.getElementById("initial-step");
+    const measurementsStep = document.getElementById("measurements-step");
+    const result = document.getElementById("result");
+    const calibrationActions = document.getElementById("calibration-actions");
+    const historyStep = document.getElementById("history-step");
+    const historyEntries = document.getElementById("history-entries");
+    const historyEmpty = document.getElementById("history-empty");
+    const historyWarning = document.getElementById("history-warning");
+    const historySaveWarning = document.getElementById("history-save-warning");
+    const measurementStepIndicator = document.getElementById("measurement-step-indicator");
+    const resultDetails = document.getElementById("calculation-details");
+    const resultDetailsButton = document.getElementById("toggle-result-details");
+    const rowsInput = document.getElementById("rows");
+    const spacingInput = document.getElementById("row-spacing");
+    const systemInput = document.getElementById("system");
+    const customSystemField = document.getElementById("custom-system-field");
+    const customSystemInput = document.getElementById("custom-system");
+    const widthInput = document.getElementById("width");
+    const offsetInput = document.getElementById("offset");
+    const offsetUnitInput = document.getElementById("offset-unit");
+    const offsetSignButton = document.getElementById("toggle-offset-sign");
+    const currentValuesSummary = document.getElementById("current-values-summary");
+    const currentWidthOutput = document.getElementById("current-width-output");
+    const currentOffsetOutput = document.getElementById("current-offset-output");
+    const initialValuesEditor = document.getElementById("initial-values-editor");
+    const editInitialValuesButton = document.getElementById("edit-initial-values");
+    const editWidthInput = document.getElementById("edit-width");
+    const editOffsetInput = document.getElementById("edit-offset");
+    const editOffsetUnitInput = document.getElementById("edit-offset-unit");
+    const editOffsetSignButton = document.getElementById("edit-offset-sign");
+    const backButton = document.getElementById("back-button");
+    const calculateButton = document.getElementById("calculate-button");
+    const orientationButton = document.getElementById("toggle-tractor-orientation");
+    const orientationLabel = document.getElementById("tractor-orientation-label");
+    const passInputs = [document.getElementById("pass1"), document.getElementById("pass2")];
+    const positionInputs = Array.from(document.querySelectorAll('input[name="tractor-position"]'));
+    const selectedDiagram = document.getElementById("selected-diagram");
+    let suggestedWidth = "";
+    let widthOverridden = false;
+    let useNegativeOffset = false;
+    let offsetUnit = offsetUnitInput.value;
+    let editUseNegativeOffset = false;
+    let editOffsetUnit = editOffsetUnitInput.value;
+    let resultVisibleBeforeEditing = false;
+    let measurementRound = 1;
+    let latestCalibration = null;
+    let tractorFacingDown = null;
+    const historyStorageKey = "calibracion-guiado-historial-v1";
+    const implementsStorageKey = "calibracion-guiado-implementos-v1";
+    let historyStorageError = "";
+    let implementsStorageError = "";
+    let implementStore = [];
+    let editingImplementId = null;
+    let activeImplementHistoryId = null;
+    let pendingDeleteImplementId = null;
+    let implementEditUnit = "cm";
+    let implementEditUseNegativeOffset = false;
+
+    function isHistoryEntry(entry) {
+      return entry &&
+        typeof entry.createdAt === "string" &&
+        Number.isFinite(Date.parse(entry.createdAt)) &&
+        Number.isInteger(entry.round) &&
+        Number.isFinite(entry.widthBefore) &&
+        Number.isFinite(entry.widthAfter) &&
+        Number.isFinite(entry.offsetBefore) &&
+        Number.isFinite(entry.offsetAfter) &&
+        Number.isFinite(entry.pass1) &&
+        Number.isFinite(entry.pass2) &&
+        (entry.unit === "cm" || entry.unit === "m");
+    }
+
+    function loadCalibrationHistory() {
+      try {
+        const savedHistory = localStorage.getItem(historyStorageKey);
+        if (!savedHistory) return [];
+        const parsedHistory = JSON.parse(savedHistory);
+        if (!Array.isArray(parsedHistory) || !parsedHistory.every(isHistoryEntry)) {
+          throw new TypeError("El historial guardado tiene un formato inválido.");
+        }
+        return parsedHistory;
+      } catch (error) {
+        historyStorageError = "No se pudo cargar el historial guardado en este dispositivo.";
+        console.error("No se pudo cargar el historial de calibración.", error);
+        return [];
+      }
+    }
+
+    let calibrationHistory = loadCalibrationHistory();
+
+    function isImplementHistoryEntry(entry) {
+      const commonFieldsAreValid = entry &&
+        typeof entry.createdAt === "string" &&
+        Number.isFinite(Date.parse(entry.createdAt)) &&
+        (entry.type === "calibration" || entry.type === "manual") &&
+        typeof entry.nameAtTime === "string" &&
+        Number.isFinite(entry.widthBefore) &&
+        Number.isFinite(entry.widthAfter) &&
+        Number.isFinite(entry.offsetBefore) &&
+        Number.isFinite(entry.offsetAfter) &&
+        (entry.unit === "cm" || entry.unit === "m");
+      if (!commonFieldsAreValid) return false;
+      if (entry.type === "calibration") {
+        return Number.isInteger(entry.round) &&
+          Number.isFinite(entry.pass1) &&
+          Number.isFinite(entry.pass2);
+      }
+      return typeof entry.nameBefore === "string" &&
+        typeof entry.nameAfter === "string" &&
+        Number.isFinite(entry.rowsBefore) &&
+        Number.isFinite(entry.rowsAfter) &&
+        Number.isFinite(entry.spacingBefore) &&
+        Number.isFinite(entry.spacingAfter);
+    }
+
+    function isImplementRecord(implement) {
+      return implement &&
+        typeof implement.id === "string" &&
+        typeof implement.name === "string" &&
+        typeof implement.system === "string" &&
+        Number.isInteger(implement.rows) &&
+        Number.isFinite(implement.rowSpacing) &&
+        Number.isFinite(implement.width) &&
+        Number.isFinite(implement.offset) &&
+        (implement.unit === "cm" || implement.unit === "m") &&
+        typeof implement.createdAt === "string" &&
+        Number.isFinite(Date.parse(implement.createdAt)) &&
+        typeof implement.updatedAt === "string" &&
+        Number.isFinite(Date.parse(implement.updatedAt)) &&
+        Array.isArray(implement.history) &&
+        implement.history.every(isImplementHistoryEntry);
+    }
+
+    function loadImplementStore() {
+      try {
+        const savedImplementStore = localStorage.getItem(implementsStorageKey);
+        if (!savedImplementStore) return [];
+        const parsedImplementStore = JSON.parse(savedImplementStore);
+        if (!Array.isArray(parsedImplementStore) || !parsedImplementStore.every(isImplementRecord)) {
+          throw new TypeError("El registro de implementos tiene un formato inválido.");
+        }
+        return parsedImplementStore;
+      } catch (error) {
+        implementsStorageError = "No se pudieron cargar los implementos guardados en este dispositivo.";
+        console.error("No se pudieron cargar los implementos.", error);
+        return [];
+      }
+    }
+
+    implementStore = loadImplementStore();
+
+    function updateHistoryWarnings() {
+      const warning = [historyStorageError, implementsStorageError].filter(Boolean).join(" ");
+      [
+        historyWarning,
+        historySaveWarning,
+        implementsWarning,
+        implementEditorWarning,
+        deleteImplementWarning
+      ].forEach((element) => {
+        element.textContent = warning;
+        element.hidden = !warning;
+      });
+    }
+
+    function persistImplementStore(nextImplementStore) {
+      try {
+        localStorage.setItem(implementsStorageKey, JSON.stringify(nextImplementStore));
+        implementStore = nextImplementStore;
+        implementsStorageError = "";
+      } catch (error) {
+        implementsStorageError = "No se pudieron guardar los cambios de implementos en este dispositivo.";
+        console.error("No se pudieron guardar los implementos.", error);
+      }
+      updateHistoryWarnings();
+      return !implementsStorageError;
+    }
+
+    function formatHistoryWidth(value) {
+      return `${value.toLocaleString("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m`;
+    }
+
+    function formatOffset(value, unit, includeSign) {
+      const displayValue = unit === "m" ? value / 100 : value;
+      const decimalPlaces = unit === "m" ? 3 : 1;
+      const minimumFractionDigits = unit === "m" ? 3 : 0;
+      const sign = includeSign ? (value > 0 ? "+" : value < 0 ? "−" : "") : "";
+      const formattedValue = (includeSign ? Math.abs(displayValue) : displayValue)
+        .toLocaleString("es-ES", { minimumFractionDigits, maximumFractionDigits: decimalPlaces });
+      return `${sign}${formattedValue} ${unit}`;
+    }
+
+    function anchorOffsetStepToCurrentValue(input) {
+      input.defaultValue = input.value;
+    }
+
+    function convertOffsetValue(value, conversionFactor) {
+      return String(Number((Number(value) * conversionFactor).toPrecision(15)));
+    }
+
+    function saveCalibrationToImplement(data) {
+      const name = data.name.trim();
+      const normalizedName = name.toLocaleLowerCase("es");
+      const existing = implementStore.find((implement) =>
+        implement.name.trim().toLocaleLowerCase("es") === normalizedName
+      );
+      const createdAt = new Date().toISOString();
+      const entry = {
+        type: "calibration",
+        createdAt,
+        round: data.round,
+        nameAtTime: name,
+        widthBefore: data.widthBefore,
+        widthAfter: data.widthAfter,
+        offsetBefore: data.offsetBefore,
+        offsetAfter: data.offsetAfter,
+        pass1: data.pass1,
+        pass2: data.pass2,
+        unit: data.unit
+      };
+      const updatedImplement = {
+        id: existing ? existing.id : `implement-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name,
+        system: data.system,
+        rows: data.rows,
+        rowSpacing: data.rowSpacing,
+        width: data.widthAfter,
+        offset: data.offsetAfter,
+        unit: data.unit,
+        createdAt: existing ? existing.createdAt : createdAt,
+        updatedAt: createdAt,
+        history: existing ? [...existing.history, entry] : [entry]
+      };
+      const nextImplementStore = existing
+        ? implementStore.map((implement) => implement.id === existing.id ? updatedImplement : implement)
+        : [...implementStore, updatedImplement];
+      return persistImplementStore(nextImplementStore);
+    }
+
+    function createHistoryCard(entry, index) {
+      const card = document.createElement("article");
+      card.className = "history-entry";
+
+      const title = document.createElement("h3");
+      title.textContent = entry.type === "manual"
+        ? "Cambio manual"
+        : entry.nameAtTime
+          ? `Medición ${entry.round}`
+          : `Paso ${index + 1} · Medición ${entry.round}`;
+      card.append(title);
+
+      const date = document.createElement("p");
+      date.className = "history-date";
+      date.textContent = new Date(entry.createdAt).toLocaleString("es-ES");
+      card.append(date);
+
+      const values = document.createElement("div");
+      values.className = "history-values";
+      [
+        [entry.type === "manual" ? "Ancho anterior" : "Ancho inicial", formatHistoryWidth(entry.widthBefore)],
+        [entry.type === "manual" ? "Ancho actualizado" : "Nuevo ancho", formatHistoryWidth(entry.widthAfter)],
+        [entry.type === "manual" ? "Desplazamiento anterior" : "Desplazamiento inicial", formatOffset(entry.offsetBefore, entry.unit, true)],
+        [entry.type === "manual" ? "Desplazamiento actualizado" : "Desplazamiento corregido", formatOffset(entry.offsetAfter, entry.unit, true)]
+      ].forEach(([label, value]) => {
+        const item = document.createElement("div");
+        item.className = "history-value";
+        const itemLabel = document.createElement("span");
+        itemLabel.textContent = label;
+        const itemValue = document.createElement("strong");
+        itemValue.textContent = value;
+        item.append(itemLabel, itemValue);
+        values.append(item);
+      });
+      card.append(values);
+
+      const details = document.createElement("p");
+      details.className = "history-passes";
+      if (entry.type === "manual") {
+        const changes = [];
+        if (entry.nameBefore !== entry.nameAfter) changes.push(`nombre: ${entry.nameBefore} → ${entry.nameAfter}`);
+        if (entry.rowsBefore !== entry.rowsAfter) changes.push(`surcos: ${entry.rowsBefore} → ${entry.rowsAfter}`);
+        if (entry.spacingBefore !== entry.spacingAfter) {
+          changes.push(`distancia entre surcos: ${entry.spacingBefore} cm → ${entry.spacingAfter} cm`);
+        }
+        details.textContent = `Cambio realizado manualmente${changes.length ? ` · ${changes.join(" · ")}` : ""}.`;
+      } else {
+        if (entry.nameAtTime) details.textContent = `Implemento: ${entry.nameAtTime} · `;
+        details.textContent +=
+          `Pasadas: ${entry.pass1.toLocaleString("es-ES", { maximumFractionDigits: 1 })} cm y ${entry.pass2.toLocaleString("es-ES", { maximumFractionDigits: 1 })} cm`;
+      }
+      card.append(details);
+      return card;
+    }
+
+    function renderHistoryEntries(container, emptyMessage, entries) {
+      container.textContent = "";
+      emptyMessage.hidden = entries.length > 0;
+      entries.forEach((entry, index) => container.append(createHistoryCard(entry, index)));
+    }
+
+    function getCombinedHistory() {
+      return [
+        ...calibrationHistory,
+        ...implementStore.flatMap((implement) => implement.history)
+      ].sort((first, second) => Date.parse(second.createdAt) - Date.parse(first.createdAt));
+    }
+
+    function renderHistory() {
+      renderHistoryEntries(historyEntries, historyEmpty, getCombinedHistory());
+      updateHistoryWarnings();
+    }
+
+    function renderImplementList() {
+      implementsList.textContent = "";
+      const sortedImplements = [...implementStore].sort((first, second) =>
+        Date.parse(second.updatedAt) - Date.parse(first.updatedAt)
+      );
+      implementsEmpty.hidden = sortedImplements.length > 0;
+
+      sortedImplements.forEach((implement) => {
+        const card = document.createElement("article");
+        card.className = "implement-card";
+
+        const heading = document.createElement("div");
+        heading.className = "implement-card-heading";
+        const title = document.createElement("h3");
+        title.textContent = implement.name;
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "secondary-button implement-edit-button";
+        editButton.textContent = "✎";
+        editButton.setAttribute("aria-label", `Editar implemento ${implement.name}`);
+        editButton.title = `Editar ${implement.name}`;
+        editButton.addEventListener("click", () => openImplementEditor(implement.id));
+        heading.append(title, editButton);
+        card.append(heading);
+
+        const details = document.createElement("p");
+        details.textContent =
+          `${implement.system} · ${implement.rows} surcos · distancia entre surcos: ${implement.rowSpacing.toLocaleString("es-ES")} cm`;
+        card.append(details);
+
+        const updated = document.createElement("p");
+        updated.textContent =
+          `Última actualización: ${new Date(implement.updatedAt).toLocaleString("es-ES")} · ${implement.history.length} movimiento${implement.history.length === 1 ? "" : "s"}`;
+        card.append(updated);
+
+        const measures = document.createElement("div");
+        measures.className = "implement-measures";
+        [
+          ["Ancho actual", formatHistoryWidth(implement.width)],
+          ["Desplazamiento actual", formatOffset(implement.offset, implement.unit, true)]
+        ].forEach(([label, value]) => {
+          const item = document.createElement("div");
+          item.className = "implement-measure";
+          const itemLabel = document.createElement("span");
+          itemLabel.textContent = label;
+          const itemValue = document.createElement("strong");
+          itemValue.textContent = value;
+          item.append(itemLabel, itemValue);
+          measures.append(item);
+        });
+        card.append(measures);
+
+        const actions = document.createElement("div");
+        actions.className = "button-row implement-actions";
+        [
+          ["Historial", () => showImplementHistory(implement.id)],
+          ["Eliminar", (button) => openDeleteImplementDialog(implement, button)]
+        ].forEach(([label, action]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "secondary-button";
+          button.textContent = label;
+          button.addEventListener("click", () => action(button));
+          actions.append(button);
+        });
+        card.append(actions);
+        implementsList.append(card);
+      });
+
+      updateHistoryWarnings();
+    }
+
+    function showImplementScreen() {
+      document.body.classList.add("internal-page");
+      homeScreen.hidden = true;
+      contactScreen.hidden = true;
+      form.hidden = true;
+      result.hidden = true;
+      historyStep.hidden = true;
+      historyStep.classList.remove("visible");
+      implementHistoryScreen.hidden = true;
+      implementEditorForm.hidden = true;
+      implementsScreen.hidden = false;
+      renderImplementList();
+      implementsScreen.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function showImplementHistory(implementId) {
+      const implement = implementStore.find((item) => item.id === implementId);
+      if (!implement) {
+        showImplementScreen();
+        return;
+      }
+
+      activeImplementHistoryId = implementId;
+      implementsScreen.hidden = true;
+      implementEditorForm.hidden = true;
+      implementHistoryTitle.textContent = `Historial: ${implement.name}`;
+      implementHistoryCurrent.textContent =
+        `Actual: ancho ${formatHistoryWidth(implement.width)} · desplazamiento ${formatOffset(implement.offset, implement.unit, true)} · ${implement.rows} surcos, ${implement.rowSpacing.toLocaleString("es-ES")} cm entre surcos.`;
+      renderHistoryEntries(implementHistoryEntries, implementHistoryEmpty, [...implement.history].reverse());
+      implementHistoryScreen.hidden = false;
+      implementHistoryScreen.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function returnToImplementList() {
+      implementHistoryScreen.hidden = true;
+      implementEditorForm.hidden = true;
+      showImplementScreen();
+    }
+
+    function openImplementEditor(implementId) {
+      const implement = implementStore.find((item) => item.id === implementId);
+      if (!implement) {
+        showImplementScreen();
+        return;
+      }
+
+      editingImplementId = implementId;
+      implementEditNameInput.value = implement.name;
+      implementEditRowsInput.value = String(implement.rows);
+      implementEditSpacingInput.value = String(implement.rowSpacing);
+      implementEditWidthInput.value = String(implement.width);
+      implementEditWidthInput.setCustomValidity("");
+      implementEditUnit = implement.unit;
+      implementEditOffsetUnitInput.value = implement.unit;
+      implementEditUseNegativeOffset = implement.offset < 0;
+      implementEditOffsetSignButton.setAttribute("aria-pressed", String(implementEditUseNegativeOffset));
+      const displayOffset = Math.abs(implement.offset) / (implement.unit === "m" ? 100 : 1);
+      implementEditOffsetInput.value = String(displayOffset);
+      implementEditOffsetInput.step = implement.unit === "m" ? "0.005" : "0.5";
+      anchorOffsetStepToCurrentValue(implementEditOffsetInput);
+      implementEditorMessage.textContent = "";
+      implementEditorMessage.hidden = true;
+      implementsScreen.hidden = true;
+      implementHistoryScreen.hidden = true;
+      implementEditorForm.hidden = false;
+      implementEditorForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    implementEditWidthInput.addEventListener("input", () => {
+      const value = implementEditWidthInput.value;
+      const decimalPoint = value.indexOf(".");
+      const decimalPlaces = decimalPoint === -1 ? 0 : value.length - decimalPoint - 1;
+      implementEditWidthInput.setCustomValidity(
+        value && decimalPlaces > 3 ? "Ingresa un máximo de 3 decimales." : ""
+      );
+    });
+
+    let deleteImplementFocusTarget = null;
+
+    function openDeleteImplementDialog(implement, focusTarget) {
+      pendingDeleteImplementId = implement.id;
+      deleteImplementFocusTarget = focusTarget;
+      deleteImplementName.textContent = implement.name;
+      deleteImplementDialog.hidden = false;
+      document.getElementById("delete-implement-confirm").focus();
+    }
+
+    function closeDeleteImplementDialog() {
+      deleteImplementDialog.hidden = true;
+      pendingDeleteImplementId = null;
+      if (deleteImplementFocusTarget) deleteImplementFocusTarget.focus();
+      deleteImplementFocusTarget = null;
+    }
+
+    function createManualHistoryEntry(before, after, unit, createdAt) {
+      return {
+        type: "manual",
+        createdAt,
+        nameAtTime: after.name,
+        nameBefore: before.name,
+        nameAfter: after.name,
+        rowsBefore: before.rows,
+        rowsAfter: after.rows,
+        spacingBefore: before.rowSpacing,
+        spacingAfter: after.rowSpacing,
+        widthBefore: before.width,
+        widthAfter: after.width,
+        offsetBefore: before.offset,
+        offsetAfter: after.offset,
+        unit
+      };
+    }
+
+    function saveManualImplementChanges() {
+      const original = implementStore.find((implement) => implement.id === editingImplementId);
+      if (!original) {
+        returnToImplementList();
+        return;
+      }
+
+      const name = implementEditNameInput.value.trim();
+      if (!name) {
+        implementEditNameInput.setCustomValidity("Ingresa el nombre del implemento.");
+      } else {
+        implementEditNameInput.setCustomValidity("");
+      }
+      if (!implementEditorForm.reportValidity()) return;
+
+      const duplicate = implementStore.find((implement) =>
+        implement.id !== original.id &&
+        implement.name.trim().toLocaleLowerCase("es") === name.toLocaleLowerCase("es")
+      );
+      if (duplicate) {
+        implementEditorMessage.textContent = `Ya existe un implemento llamado “${duplicate.name}”. Elige otro nombre.`;
+        implementEditorMessage.hidden = false;
+        return;
+      }
+      implementEditorMessage.textContent = "";
+      implementEditorMessage.hidden = true;
+
+      const rows = Number(implementEditRowsInput.value);
+      const rowSpacing = Number(implementEditSpacingInput.value);
+      const width = Number(implementEditWidthInput.value);
+      const enteredOffset = Math.abs(Number(implementEditOffsetInput.value));
+      const offset = (implementEditUseNegativeOffset ? -enteredOffset : enteredOffset) *
+        (implementEditUnit === "m" ? 100 : 1);
+      const changed = name !== original.name ||
+        rows !== original.rows ||
+        rowSpacing !== original.rowSpacing ||
+        width !== original.width ||
+        offset !== original.offset;
+      if (!changed) {
+        returnToImplementList();
+        return;
+      }
+
+      const updatedAt = new Date().toISOString();
+      const updatedImplement = {
+        ...original,
+        name,
+        rows,
+        rowSpacing,
+        width,
+        offset,
+        unit: implementEditUnit,
+        updatedAt,
+        history: [
+          ...original.history,
+          createManualHistoryEntry(original, { name, rows, rowSpacing, width, offset }, implementEditUnit, updatedAt)
+        ]
+      };
+      const nextImplementStore = implementStore.map((implement) =>
+        implement.id === original.id ? updatedImplement : implement
+      );
+      if (persistImplementStore(nextImplementStore)) {
+        returnToImplementList();
+      }
+    }
+
+    function showHomeScreen() {
+      document.body.classList.remove("internal-page");
+      form.hidden = true;
+      homeScreen.hidden = false;
+      contactScreen.hidden = true;
+      implementsScreen.hidden = true;
+      implementHistoryScreen.hidden = true;
+      implementEditorForm.hidden = true;
+      deleteImplementDialog.hidden = true;
+      result.hidden = true;
+      historyStep.hidden = true;
+      historyStep.classList.remove("visible");
+      homeScreen.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function startNewCalibration() {
+      form.reset();
+      form.querySelectorAll("input").forEach((input) => {
+        if (input.type !== "radio" && input.type !== "checkbox") input.value = "";
+      });
+      suggestedWidth = "";
+      widthOverridden = false;
+      useNegativeOffset = false;
+      offsetUnit = offsetUnitInput.value;
+      offsetInput.step = offsetUnit === "m" ? "0.005" : "0.5";
+      offsetInput.defaultValue = "";
+      offsetSignButton.setAttribute("aria-pressed", "false");
+      editUseNegativeOffset = false;
+      editOffsetUnit = editOffsetUnitInput.value;
+      editOffsetInput.step = offsetInput.step;
+      editOffsetInput.defaultValue = "";
+      editOffsetSignButton.setAttribute("aria-pressed", "false");
+      resultVisibleBeforeEditing = false;
+      measurementRound = 1;
+      latestCalibration = null;
+      tractorFacingDown = null;
+      updateCustomSystemField();
+      resetMeasurementInputs(true);
+      updateMeasurementStepIndicator();
+      hideCalculationResult();
+      result.classList.remove("visible");
+      historyStep.classList.remove("visible");
+      historyStep.hidden = true;
+      initialValuesEditor.hidden = true;
+      currentValuesSummary.hidden = false;
+      editInitialValuesButton.hidden = false;
+      editInitialValuesButton.setAttribute("aria-expanded", "false");
+      editWidthInput.disabled = true;
+      editOffsetInput.disabled = true;
+      editOffsetUnitInput.disabled = true;
+      editOffsetSignButton.disabled = true;
+      backButton.disabled = false;
+      calculateButton.disabled = false;
+      initialStep.hidden = false;
+      measurementsStep.hidden = true;
+    }
+
+    document.getElementById("calibrate-pilot-option").addEventListener("click", () => {
+      document.body.classList.add("internal-page");
+      homeScreen.hidden = true;
+      contactScreen.hidden = true;
+      implementsScreen.hidden = true;
+      implementHistoryScreen.hidden = true;
+      implementEditorForm.hidden = true;
+      startNewCalibration();
+      form.hidden = false;
+      initialStep.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("implementos-option").addEventListener("click", showImplementScreen);
+
+    document.getElementById("implements-home-button").addEventListener("click", showHomeScreen);
+    document.getElementById("implement-history-back").addEventListener("click", returnToImplementList);
+    document.getElementById("implement-history-home").addEventListener("click", showHomeScreen);
+    document.getElementById("save-implement-edits").addEventListener("click", saveManualImplementChanges);
+    document.getElementById("cancel-implement-edits").addEventListener("click", returnToImplementList);
+    document.getElementById("delete-implement-cancel").addEventListener("click", closeDeleteImplementDialog);
+    document.getElementById("delete-implement-confirm").addEventListener("click", () => {
+      if (!pendingDeleteImplementId) return;
+      const nextImplementStore = implementStore.filter((implement) =>
+        implement.id !== pendingDeleteImplementId
+      );
+      if (persistImplementStore(nextImplementStore)) {
+        closeDeleteImplementDialog();
+        renderImplementList();
+      }
+    });
+    deleteImplementDialog.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeDeleteImplementDialog();
+    });
+
+    document.getElementById("contact-option").addEventListener("click", () => {
+      document.body.classList.add("internal-page");
+      homeScreen.hidden = true;
+      contactScreen.hidden = false;
+      form.hidden = true;
+      contactScreen.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("contact-home-button").addEventListener("click", showHomeScreen);
+
+    document.getElementById("back-home-button").addEventListener("click", showHomeScreen);
+
+    function updateCustomSystemField() {
+      const needsCustomSystem = systemInput.value === "Otro";
+      customSystemField.hidden = !needsCustomSystem;
+      customSystemInput.required = needsCustomSystem;
+    }
+
+    systemInput.addEventListener("change", updateCustomSystemField);
+
+    function updateSuggestedWidth() {
+      const rows = Number(rowsInput.value);
+      const spacing = Number(spacingInput.value);
+      if (!rows || !spacing || !rowsInput.validity.valid || !spacingInput.validity.valid) {
+        suggestedWidth = "";
+        if (!widthOverridden) widthInput.value = "";
+        return;
+      }
+
+      suggestedWidth = (rows * spacing / 100).toFixed(2);
+      if (!widthOverridden) widthInput.value = suggestedWidth;
+    }
+
+    function updateCurrentValuesSummary() {
+      currentWidthOutput.textContent =
+        `${Number(widthInput.value).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} m`;
+      currentOffsetOutput.textContent =
+        `${Number(offsetInput.value).toLocaleString("es-ES", { maximumFractionDigits: offsetUnitInput.value === "m" ? 3 : 1 })} ${offsetUnitInput.value}`;
+    }
+
+    function updateMeasurementStepIndicator() {
+      measurementStepIndicator.textContent = measurementRound === 1
+        ? "Paso 2 de 2 · Medición de pasadas"
+        : `Paso ${measurementRound + 1} · Medición ${measurementRound} de calibración`;
+    }
+
+    function hideCalculationResult() {
+      result.hidden = true;
+      calibrationActions.hidden = true;
+      resultDetails.hidden = true;
+      resultDetailsButton.setAttribute("aria-expanded", "false");
+      resultDetailsButton.textContent = "Mostrar + información";
+    }
+
+    function resetMeasurementInputs(disablePositions) {
+      passInputs.forEach((input) => {
+        input.value = "";
+        input.disabled = true;
+      });
+      positionInputs.forEach((input) => {
+        input.checked = false;
+        input.disabled = disablePositions;
+      });
+      tractorFacingDown = null;
+      document.getElementById("selected-tractor").setAttribute("transform", "translate(180 0)");
+      document.getElementById("tractor-orientation").removeAttribute("transform");
+      updateSelectedTractor();
+    }
+
+    function applyLatestCalibration() {
+      if (!latestCalibration) return false;
+
+      widthInput.value = latestCalibration.width.toFixed(3);
+      widthInput.dispatchEvent(new Event("input", { bubbles: true }));
+      const offsetCm = Number(latestCalibration.offset.toFixed(1));
+      useNegativeOffset = offsetCm < 0;
+      offsetSignButton.setAttribute("aria-pressed", String(useNegativeOffset));
+      offsetInput.value = offsetUnitInput.value === "m"
+        ? (offsetCm / 100).toFixed(3)
+        : offsetCm.toFixed(1);
+      offsetInput.dispatchEvent(new Event("input", { bubbles: true }));
+      updateCurrentValuesSummary();
+      return true;
+    }
+
+    rowsInput.addEventListener("input", updateSuggestedWidth);
+    spacingInput.addEventListener("input", updateSuggestedWidth);
+    widthInput.addEventListener("input", () => {
+      widthOverridden = widthInput.value !== suggestedWidth;
+    });
+    document.getElementById("reset-width").addEventListener("click", () => {
+      widthOverridden = false;
+      updateSuggestedWidth();
+    });
+
+    function updateSelectedTractor() {
+      const selectedPosition = document.querySelector('input[name="tractor-position"]:checked');
+      if (!selectedPosition) {
+        selectedDiagram.hidden = false;
+        orientationLabel.textContent = "Elige una posición para configurar la orientación.";
+        orientationButton.disabled = true;
+        passInputs.forEach((input) => { input.disabled = true; });
+        return;
+      }
+
+      if (tractorFacingDown === null) tractorFacingDown = selectedPosition.value === "center";
+      const tractorPositions = { left: 72, center: 180, right: 288 };
+      document.getElementById("selected-tractor").setAttribute("transform", `translate(${tractorPositions[selectedPosition.value]} 0)`);
+      document.getElementById("tractor-orientation").setAttribute(
+        "transform",
+        tractorFacingDown ? "rotate(180 0 100)" : ""
+      );
+      orientationLabel.textContent =
+        `Orientación: frente hacia ${tractorFacingDown ? "abajo" : "arriba"}.`;
+      orientationButton.disabled = false;
+      selectedDiagram.hidden = false;
+      passInputs.forEach((input) => { input.disabled = false; });
+      result.hidden = true;
+    }
+
+    positionInputs.forEach((input) => {
+      input.addEventListener("change", () => {
+        tractorFacingDown = input.value === "center";
+        updateSelectedTractor();
+      });
+    });
+
+    orientationButton.addEventListener("click", () => {
+      if (!document.querySelector('input[name="tractor-position"]:checked')) return;
+      tractorFacingDown = !tractorFacingDown;
+      updateSelectedTractor();
+    });
+
+    offsetSignButton.addEventListener("click", () => {
+      if (offsetInput.value === "" || Number(offsetInput.value) === 0) {
+        useNegativeOffset = !useNegativeOffset;
+      } else {
+        offsetInput.value = String(-Number(offsetInput.value));
+        useNegativeOffset = Number(offsetInput.value) < 0;
+        offsetInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      anchorOffsetStepToCurrentValue(offsetInput);
+      offsetSignButton.setAttribute("aria-pressed", String(useNegativeOffset));
+    });
+
+    offsetInput.addEventListener("input", () => {
+      if (offsetInput.value !== "" && useNegativeOffset && Number(offsetInput.value) > 0) {
+        offsetInput.value = String(-Number(offsetInput.value));
+      } else if (Number(offsetInput.value) < 0) {
+        useNegativeOffset = true;
+      }
+      offsetSignButton.setAttribute("aria-pressed", String(useNegativeOffset));
+    });
+
+    offsetUnitInput.addEventListener("change", () => {
+      const nextUnit = offsetUnitInput.value;
+      if (offsetInput.value !== "" && nextUnit !== offsetUnit) {
+        const conversionFactor = offsetUnit === "cm" ? 0.01 : 100;
+        offsetInput.value = convertOffsetValue(offsetInput.value, conversionFactor);
+        offsetInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      offsetInput.step = nextUnit === "m" ? "0.005" : "0.5";
+      anchorOffsetStepToCurrentValue(offsetInput);
+      offsetUnit = nextUnit;
+    });
+
+    editInitialValuesButton.addEventListener("click", () => {
+      editWidthInput.value = widthInput.value;
+      editOffsetInput.value = offsetInput.value;
+      anchorOffsetStepToCurrentValue(editOffsetInput);
+      editOffsetUnitInput.value = offsetUnitInput.value;
+      editOffsetInput.step = offsetInput.step;
+      editOffsetUnit = editOffsetUnitInput.value;
+      editUseNegativeOffset = useNegativeOffset;
+      editOffsetSignButton.setAttribute("aria-pressed", String(editUseNegativeOffset));
+      editWidthInput.disabled = false;
+      editOffsetInput.disabled = false;
+      editOffsetUnitInput.disabled = false;
+      editOffsetSignButton.disabled = false;
+      resultVisibleBeforeEditing = !result.hidden;
+      result.hidden = true;
+      currentValuesSummary.hidden = true;
+      initialValuesEditor.hidden = false;
+      editInitialValuesButton.hidden = true;
+      editInitialValuesButton.setAttribute("aria-expanded", "true");
+      backButton.disabled = true;
+      calculateButton.disabled = true;
+    });
+
+    editOffsetInput.addEventListener("input", () => {
+      if (editOffsetInput.value !== "" && editUseNegativeOffset && Number(editOffsetInput.value) > 0) {
+        editOffsetInput.value = String(-Number(editOffsetInput.value));
+      } else if (Number(editOffsetInput.value) < 0) {
+        editUseNegativeOffset = true;
+      }
+      editOffsetSignButton.setAttribute("aria-pressed", String(editUseNegativeOffset));
+    });
+
+    editOffsetSignButton.addEventListener("click", () => {
+      if (editOffsetInput.value === "" || Number(editOffsetInput.value) === 0) {
+        editUseNegativeOffset = !editUseNegativeOffset;
+      } else {
+        editOffsetInput.value = String(-Number(editOffsetInput.value));
+        editUseNegativeOffset = Number(editOffsetInput.value) < 0;
+        editOffsetInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      anchorOffsetStepToCurrentValue(editOffsetInput);
+      editOffsetSignButton.setAttribute("aria-pressed", String(editUseNegativeOffset));
+    });
+
+    editOffsetUnitInput.addEventListener("change", () => {
+      const nextUnit = editOffsetUnitInput.value;
+      if (editOffsetInput.value !== "" && nextUnit !== editOffsetUnit) {
+        const conversionFactor = editOffsetUnit === "cm" ? 0.01 : 100;
+        editOffsetInput.value = convertOffsetValue(editOffsetInput.value, conversionFactor);
+        editOffsetInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      editOffsetInput.step = nextUnit === "m" ? "0.005" : "0.5";
+      anchorOffsetStepToCurrentValue(editOffsetInput);
+      editOffsetUnit = nextUnit;
+    });
+
+    implementEditOffsetInput.addEventListener("input", () => {
+      if (implementEditOffsetInput.value !== "" &&
+        implementEditUseNegativeOffset &&
+        Number(implementEditOffsetInput.value) > 0) {
+        implementEditOffsetInput.value = String(-Number(implementEditOffsetInput.value));
+      } else if (Number(implementEditOffsetInput.value) < 0) {
+        implementEditUseNegativeOffset = true;
+      }
+      implementEditOffsetSignButton.setAttribute("aria-pressed", String(implementEditUseNegativeOffset));
+    });
+
+    implementEditOffsetSignButton.addEventListener("click", () => {
+      if (implementEditOffsetInput.value === "" || Number(implementEditOffsetInput.value) === 0) {
+        implementEditUseNegativeOffset = !implementEditUseNegativeOffset;
+      } else {
+        implementEditOffsetInput.value = String(-Number(implementEditOffsetInput.value));
+        implementEditUseNegativeOffset = Number(implementEditOffsetInput.value) < 0;
+        implementEditOffsetInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      anchorOffsetStepToCurrentValue(implementEditOffsetInput);
+      implementEditOffsetSignButton.setAttribute("aria-pressed", String(implementEditUseNegativeOffset));
+    });
+
+    implementEditOffsetUnitInput.addEventListener("change", () => {
+      const nextUnit = implementEditOffsetUnitInput.value;
+      if (implementEditOffsetInput.value !== "" && nextUnit !== implementEditUnit) {
+        const conversionFactor = implementEditUnit === "cm" ? 0.01 : 100;
+        implementEditOffsetInput.value = convertOffsetValue(implementEditOffsetInput.value, conversionFactor);
+        implementEditOffsetInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      implementEditOffsetInput.step = nextUnit === "m" ? "0.005" : "0.5";
+      anchorOffsetStepToCurrentValue(implementEditOffsetInput);
+      implementEditUnit = nextUnit;
+    });
+
+    document.getElementById("save-initial-values").addEventListener("click", () => {
+      if (!editWidthInput.reportValidity() || !editOffsetInput.reportValidity()) return;
+
+      widthInput.value = editWidthInput.value;
+      widthInput.dispatchEvent(new Event("input", { bubbles: true }));
+      if (offsetUnitInput.value !== editOffsetUnitInput.value) {
+        offsetUnitInput.value = editOffsetUnitInput.value;
+        offsetUnitInput.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      useNegativeOffset = editUseNegativeOffset;
+      offsetSignButton.setAttribute("aria-pressed", String(useNegativeOffset));
+      offsetInput.value = editOffsetInput.value;
+      offsetInput.dispatchEvent(new Event("input", { bubbles: true }));
+      anchorOffsetStepToCurrentValue(offsetInput);
+      updateCurrentValuesSummary();
+      result.hidden = true;
+      resultVisibleBeforeEditing = false;
+      initialValuesEditor.hidden = true;
+      currentValuesSummary.hidden = false;
+      editInitialValuesButton.hidden = false;
+      editInitialValuesButton.setAttribute("aria-expanded", "false");
+      editWidthInput.disabled = true;
+      editOffsetInput.disabled = true;
+      editOffsetUnitInput.disabled = true;
+      editOffsetSignButton.disabled = true;
+      backButton.disabled = false;
+      calculateButton.disabled = false;
+    });
+
+    document.getElementById("cancel-initial-values").addEventListener("click", () => {
+      result.hidden = !resultVisibleBeforeEditing;
+      resultVisibleBeforeEditing = false;
+      initialValuesEditor.hidden = true;
+      currentValuesSummary.hidden = false;
+      editInitialValuesButton.hidden = false;
+      editInitialValuesButton.setAttribute("aria-expanded", "false");
+      editWidthInput.disabled = true;
+      editOffsetInput.disabled = true;
+      editOffsetUnitInput.disabled = true;
+      editOffsetSignButton.disabled = true;
+      backButton.disabled = false;
+      calculateButton.disabled = false;
+    });
+
+    document.getElementById("continue-button").addEventListener("click", () => {
+      if (!form.reportValidity()) return;
+      updateCurrentValuesSummary();
+      updateMeasurementStepIndicator();
+      initialStep.hidden = true;
+      measurementsStep.hidden = false;
+      positionInputs.forEach((input) => { input.disabled = false; });
+      updateSelectedTractor();
+      measurementsStep.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    backButton.addEventListener("click", () => {
+      resetMeasurementInputs(true);
+      measurementRound = 1;
+      updateMeasurementStepIndicator();
+      latestCalibration = null;
+      hideCalculationResult();
+      measurementsStep.hidden = true;
+      initialStep.hidden = false;
+      initialStep.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    calculateButton.addEventListener("click", () => {
+      if (!form.reportValidity()) return;
+      const data = new FormData(form);
+      const pass1 = Number(data.get("pass1"));
+      const pass2 = Number(data.get("pass2"));
+      const spacing = Number(data.get("row-spacing"));
+      const reference = spacing * 2;
+      const passSum = pass1 + pass2;
+      const signedDifference = reference - passSum;
+      const error = Math.round(Math.abs(signedDifference) * 10) / 10;
+      const baseWidth = Number(data.get("width"));
+      const selectedPosition = data.get("tractor-position");
+      const positionLabels = { left: "izquierda", center: "centro", right: "derecha" };
+      const selectedOffsetUnit = data.get("offset-unit");
+      const initialOffset = Number(data.get("offset")) * (selectedOffsetUnit === "m" ? 100 : 1);
+      let correction = 0;
+      let newWidth = baseWidth;
+      const system = data.get("system") === "Otro"
+        ? String(data.get("custom-system")).trim()
+        : data.get("system");
+      const implementName = String(data.get("model")).trim();
+      const formatCm = (value) => `${value.toLocaleString("es-ES", { maximumFractionDigits: 1 })} cm`;
+      const formatSignedCm = (value) =>
+        `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatCm(Math.abs(value))}`;
+      const formatSignedOffset = (value) =>
+        formatOffset(value, selectedOffsetUnit, true);
+      const status = document.getElementById("status-result");
+      let statusClass;
+      let statusText;
+
+      if (error <= 1) {
+        statusClass = "ok";
+        statusText = "Ancho OK. La diferencia es menor o igual a 1 cm; se mantiene el ancho.";
+      } else {
+        statusClass = "adjust";
+        const rawCorrection = signedDifference / 2;
+        correction = Math.sign(rawCorrection) * Math.round(Math.abs(rawCorrection) * 2) / 2;
+        newWidth = baseWidth + correction / 100;
+        statusText = "Nuevo ancho de trabajo calculado.";
+      }
+
+      document.getElementById("equipment-summary").textContent =
+        `Implemento: ${implementName}. Equipo: ${system}. Posición del tractor: ${positionLabels[selectedPosition]}, frente hacia ${tractorFacingDown ? "abajo" : "arriba"}.`;
+      document.getElementById("reference-output").textContent = formatCm(reference);
+      document.getElementById("pass-sum-output").textContent = formatCm(passSum);
+      document.getElementById("error-output").textContent = formatCm(error);
+      document.getElementById("correction-output").textContent =
+        `${correction > 0 ? "+" : correction < 0 ? "−" : ""}${formatCm(Math.abs(correction))}`;
+      document.getElementById("new-width-output").textContent =
+        `${newWidth.toLocaleString("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m`;
+      const offsetCorrectionBeforeRounding =
+        (Math.abs(pass1 + correction / 2 - spacing) + Math.abs(pass2 + correction / 2 - spacing)) / 4;
+      const displayedOffsetCorrection = Math.ceil(offsetCorrectionBeforeRounding * 2 - 0.5) / 2;
+      const smallerPass = pass1 === pass2 ? null : pass1 < pass2 ? 1 : 2;
+      let smallerPassSide = null;
+      if (smallerPass !== null) {
+        const passScreenSides = {
+          left: { 1: "right", 2: "left" },
+          center: { 1: "left", 2: "right" },
+          right: { 1: "right", 2: "left" }
+        };
+        const screenSide = passScreenSides[selectedPosition][smallerPass];
+        smallerPassSide = tractorFacingDown
+          ? (screenSide === "left" ? "right" : "left")
+          : screenSide;
+      }
+      const appliedOffsetCorrection = smallerPassSide === null
+        ? 0
+        : smallerPassSide === "left" ? -displayedOffsetCorrection : displayedOffsetCorrection;
+      const newOffset = initialOffset + appliedOffsetCorrection;
+      latestCalibration = { width: newWidth, offset: newOffset };
+      saveCalibrationToImplement({
+        name: implementName,
+        system,
+        rows: Number(data.get("rows")),
+        rowSpacing: spacing,
+        round: measurementRound,
+        widthBefore: baseWidth,
+        widthAfter: newWidth,
+        offsetBefore: initialOffset,
+        offsetAfter: newOffset,
+        pass1,
+        pass2,
+        unit: selectedOffsetUnit
+      });
+      const calibrationIsComplete =
+        Number(newWidth.toFixed(3)) === Number(baseWidth.toFixed(3)) &&
+        Number(newOffset.toFixed(1)) === Number(initialOffset.toFixed(1));
+      document.getElementById("calibration-complete-message").hidden = !calibrationIsComplete;
+      const smallerPassSideLabel = smallerPassSide === "left" ? "izquierda" : "derecha";
+      const smallerPassLabel = smallerPass === null
+        ? "Iguales"
+        : `Pasada ${smallerPass} · ${smallerPassSideLabel}`;
+      document.getElementById("offset-correction-output").textContent =
+        formatSignedOffset(appliedOffsetCorrection);
+      document.getElementById("smaller-pass-side-output").textContent = smallerPassLabel;
+      document.getElementById("new-offset-output").textContent = formatSignedOffset(newOffset);
+      document.getElementById("offset-direction-summary").textContent = smallerPass === null
+        ? "Las pasadas tienen la misma medida; no se puede inferir un lado menor y se conserva el desplazamiento inicial."
+        : `La pasada menor está a la ${smallerPassSideLabel} del tractor; se ${smallerPassSide === "left" ? "resta" : "suma"} la corrección al desplazamiento inicial.`;
+      status.textContent = statusText;
+      status.className = `status-result ${statusClass}`;
+      resultDetails.hidden = true;
+      resultDetailsButton.setAttribute("aria-expanded", "false");
+      resultDetailsButton.textContent = "Mostrar + información";
+      result.hidden = false;
+      calibrationActions.hidden = false;
+      result.classList.add("visible");
+      result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    function finishCalibration(returnToHome = false) {
+      if (!applyLatestCalibration()) return;
+      resetMeasurementInputs(true);
+      measurementRound = 1;
+      updateMeasurementStepIndicator();
+      latestCalibration = null;
+      hideCalculationResult();
+      measurementsStep.hidden = true;
+      initialStep.hidden = returnToHome;
+      if (returnToHome) {
+        showHomeScreen();
+      } else {
+        initialStep.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    document.getElementById("finish-calibration").addEventListener("click", () => finishCalibration(true));
+
+    document.getElementById("open-history-button").addEventListener("click", () => {
+      renderHistory();
+      initialStep.hidden = true;
+      measurementsStep.hidden = true;
+      result.hidden = true;
+      historyStep.hidden = false;
+      historyStep.classList.add("visible");
+      historyStep.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("history-return-button").addEventListener("click", () => {
+      historyStep.hidden = true;
+      historyStep.classList.remove("visible");
+      measurementsStep.hidden = false;
+      result.hidden = false;
+      result.classList.add("visible");
+      result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    document.getElementById("history-home-button").addEventListener("click", () => {
+      historyStep.hidden = true;
+      historyStep.classList.remove("visible");
+      finishCalibration(true);
+    });
+
+    document.getElementById("repeat-measurement").addEventListener("click", () => {
+      if (!applyLatestCalibration()) return;
+      measurementRound += 1;
+      updateMeasurementStepIndicator();
+      resetMeasurementInputs(false);
+      latestCalibration = null;
+      hideCalculationResult();
+      measurementsStep.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    resultDetailsButton.addEventListener("click", () => {
+      const expanded = resultDetailsButton.getAttribute("aria-expanded") === "true";
+      resultDetails.hidden = expanded;
+      resultDetailsButton.setAttribute("aria-expanded", String(!expanded));
+      resultDetailsButton.textContent = expanded ? "Mostrar + información" : "Ocultar información";
+    });
+
+    passInputs.forEach((input) => {
+      input.addEventListener("input", () => { result.hidden = true; });
+    });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+        console.error("No se pudo registrar el service worker.", error);
+      });
+    }
+  </script>
+</body>
+</html>
