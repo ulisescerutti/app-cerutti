@@ -104,6 +104,7 @@
     .button-row.implement-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; }
     .implement-actions button { min-height: 44px; padding: 8px 5px; font-size: 13px; }
     .implement-editor-actions { grid-template-columns: 1fr 1fr; }
+    .implement-delete-button { margin-top: 12px; border-color: #efc9c4; background: #fff7f6; color: #8b2d22; }
     .implement-offset-control { grid-template-columns: minmax(0, 1fr) 72px 48px; }
     .implement-offset-control button { min-height: 48px; margin: 0; padding: 6px; }
     .delete-dialog { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgb(0 16 48 / 65%); }
@@ -544,23 +545,12 @@
     </section>
 
     <section id="implements-screen" class="home-card" aria-labelledby="implements-title" hidden>
-      <h2 id="implements-title">Implementos</h2>
+      <h2 id="implements-title" tabindex="-1">Implementos</h2>
       <p>Medidas actuales e historial de calibración guardados en este dispositivo.</p>
       <p id="implements-warning" class="history-warning" role="status" hidden></p>
       <p id="implements-empty">Todavía no hay implementos guardados. Al calcular una calibración, se guardará aquí.</p>
       <div id="implements-list" class="implement-list"></div>
       <button id="implements-home-button" class="secondary-button" type="button">Volver a Inicio</button>
-      <div id="delete-implement-dialog" class="delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-implement-title" hidden>
-        <div class="delete-dialog-card">
-          <h3 id="delete-implement-title">Eliminar implemento</h3>
-          <p>Se eliminará <strong id="delete-implement-name"></strong> y todo su historial. Esta acción no se puede deshacer.</p>
-          <p id="delete-implement-warning" class="history-warning" role="status" hidden></p>
-          <div class="button-row delete-dialog-actions">
-            <button id="delete-implement-confirm" type="button">Eliminar</button>
-            <button id="delete-implement-cancel" class="secondary-button" type="button">Cancelar</button>
-          </div>
-        </div>
-      </div>
     </section>
 
     <section id="implement-history-screen" class="home-card" aria-labelledby="implement-history-title" hidden>
@@ -612,7 +602,20 @@
         <button id="save-implement-edits" type="button">Guardar cambios</button>
         <button id="cancel-implement-edits" class="secondary-button" type="button">Cancelar</button>
       </div>
+      <button id="delete-implement-edit" class="secondary-button implement-delete-button" type="button">Eliminar implemento</button>
     </form>
+
+    <div id="delete-implement-dialog" class="delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-implement-title" hidden>
+      <div class="delete-dialog-card">
+        <h3 id="delete-implement-title">Eliminar implemento</h3>
+        <p>Se eliminará <strong id="delete-implement-name"></strong> y todo su historial. Esta acción no se puede deshacer.</p>
+        <p id="delete-implement-warning" class="history-warning" role="status" hidden></p>
+        <div class="button-row delete-dialog-actions">
+          <button id="delete-implement-confirm" type="button">Eliminar</button>
+          <button id="delete-implement-cancel" class="secondary-button" type="button">Cancelar</button>
+        </div>
+      </div>
+    </div>
 
   </main>
 
@@ -654,6 +657,7 @@
     const measurementStepIndicator = document.getElementById("measurement-step-indicator");
     const resultDetails = document.getElementById("calculation-details");
     const resultDetailsButton = document.getElementById("toggle-result-details");
+    const modelInput = document.getElementById("model");
     const rowsInput = document.getElementById("rows");
     const spacingInput = document.getElementById("row-spacing");
     const systemInput = document.getElementById("system");
@@ -1010,13 +1014,13 @@
         actions.className = "button-row implement-actions";
         [
           ["Historial", () => showImplementHistory(implement.id)],
-          ["Eliminar", (button) => openDeleteImplementDialog(implement, button)]
+          ["Volver a calibrar", () => startCalibrationWithImplement(implement.id)]
         ].forEach(([label, action]) => {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "secondary-button";
           button.textContent = label;
-          button.addEventListener("click", () => action(button));
+          button.addEventListener("click", action);
           actions.append(button);
         });
         card.append(actions);
@@ -1060,6 +1064,7 @@
     }
 
     function returnToImplementList() {
+      editingImplementId = null;
       implementHistoryScreen.hidden = true;
       implementEditorForm.hidden = true;
       showImplementScreen();
@@ -1113,10 +1118,10 @@
       document.getElementById("delete-implement-confirm").focus();
     }
 
-    function closeDeleteImplementDialog() {
+    function closeDeleteImplementDialog(restoreFocus = true) {
       deleteImplementDialog.hidden = true;
       pendingDeleteImplementId = null;
-      if (deleteImplementFocusTarget) deleteImplementFocusTarget.focus();
+      if (restoreFocus && deleteImplementFocusTarget) deleteImplementFocusTarget.focus();
       deleteImplementFocusTarget = null;
     }
 
@@ -1262,6 +1267,49 @@
       measurementsStep.hidden = true;
     }
 
+    function startCalibrationWithImplement(implementId) {
+      const implement = implementStore.find((item) => item.id === implementId);
+      if (!implement) {
+        showImplementScreen();
+        return;
+      }
+
+      startNewCalibration();
+      modelInput.value = implement.name;
+      systemInput.value = implement.system === "New Holland" || implement.system === "Raven"
+        ? implement.system
+        : "Otro";
+      updateCustomSystemField();
+      if (systemInput.value === "Otro") customSystemInput.value = implement.system;
+      rowsInput.value = String(implement.rows);
+      spacingInput.value = String(implement.rowSpacing);
+      rowsInput.dispatchEvent(new Event("input", { bubbles: true }));
+      spacingInput.dispatchEvent(new Event("input", { bubbles: true }));
+      widthInput.value = String(implement.width);
+      widthInput.dispatchEvent(new Event("input", { bubbles: true }));
+      widthOverridden = true;
+
+      offsetUnitInput.value = implement.unit;
+      offsetUnit = implement.unit;
+      offsetInput.step = implement.unit === "m" ? "0.005" : "0.5";
+      const displayedOffset = implement.offset / (implement.unit === "m" ? 100 : 1);
+      offsetInput.value = String(displayedOffset);
+      useNegativeOffset = displayedOffset < 0;
+      offsetSignButton.setAttribute("aria-pressed", String(useNegativeOffset));
+      anchorOffsetStepToCurrentValue(offsetInput);
+
+      document.body.classList.add("internal-page");
+      homeScreen.hidden = true;
+      contactScreen.hidden = true;
+      implementsScreen.hidden = true;
+      implementHistoryScreen.hidden = true;
+      implementEditorForm.hidden = true;
+      form.hidden = false;
+      initialStep.hidden = false;
+      measurementsStep.hidden = true;
+      initialStep.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
     document.getElementById("calibrate-pilot-option").addEventListener("click", () => {
       document.body.classList.add("internal-page");
       homeScreen.hidden = true;
@@ -1281,6 +1329,10 @@
     document.getElementById("implement-history-home").addEventListener("click", showHomeScreen);
     document.getElementById("save-implement-edits").addEventListener("click", saveManualImplementChanges);
     document.getElementById("cancel-implement-edits").addEventListener("click", returnToImplementList);
+    document.getElementById("delete-implement-edit").addEventListener("click", (event) => {
+      const implement = implementStore.find((item) => item.id === editingImplementId);
+      if (implement) openDeleteImplementDialog(implement, event.currentTarget);
+    });
     document.getElementById("delete-implement-cancel").addEventListener("click", closeDeleteImplementDialog);
     document.getElementById("delete-implement-confirm").addEventListener("click", () => {
       if (!pendingDeleteImplementId) return;
@@ -1288,8 +1340,9 @@
         implement.id !== pendingDeleteImplementId
       );
       if (persistImplementStore(nextImplementStore)) {
-        closeDeleteImplementDialog();
-        renderImplementList();
+        closeDeleteImplementDialog(false);
+        returnToImplementList();
+        document.getElementById("implements-title").focus();
       }
     });
     deleteImplementDialog.addEventListener("keydown", (event) => {

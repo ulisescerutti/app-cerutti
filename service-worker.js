@@ -1,4 +1,4 @@
-const CACHE_NAME = "calibracion-guiado-v27";
+const CACHE_NAME = "calibracion-guiado-v28";
 const APP_SHELL = [
   "./",
   "./index.html",
